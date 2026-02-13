@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Be My Valentine? 💕</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<style>
+  body {
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #ffe4e6, #fda4af);
+    font-family: 'Poppins', sans-serif;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .container {
+    text-align: center;
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 10; 
+  }
+
+  h1 {
+    font-family: 'Dancing Script', cursive;
+    color: #be123c;
+    font-size: 2.5rem;
+    margin-bottom: 20px;
+    padding: 0 15px;
+    transition: opacity 0.5s;
+  }
+
+  /* --- AMPLOP --- */
+  .envelope-closed {
+    width: 250px;
+    height: 180px;
+    background: #e11d48;
+    position: relative;
+    border-radius: 10px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: transform 0.2s;
+    z-index: 20;
+  }
+
+  .envelope-closed::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: 0;
+    height: 0;
+    border-left: 125px solid transparent;
+    border-right: 125px solid transparent;
+    border-top: 100px solid #fb7185;
+    border-radius: 10px;
+  }
+  
+  .heart-sticker {
+    position: absolute;
+    top: 40%;
+    font-size: 50px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+    z-index: 25;
+    animation: pulse 1.5s infinite;
+  }
+
+  /* --- ANIMASI --- */
+  .shake {
+    animation: shake-anim 0.5s cubic-bezier(.36,.07,.19,.97) both;
+  }
+
+  /* Animasi Hyper Shake (Makin lama makin kencang & besar) */
+  .hyper-shake {
+    animation: hyper-shake-anim 1.5s ease-in forwards; /* Durasi 1.5 detik */
+    background: #be123c !important; 
+    color: transparent !important; /* Teks hilang biar fokus ke tombol */
+  }
+  
+  /* Trik menampilkan loading/heart saat tombol getar */
+  .hyper-shake::after {
+    content: '❤️';
+    color: white;
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.5rem;
+  }
+
+  @keyframes shake-anim {
+    10%, 90% { transform: translate3d(-2px, 0, 0) rotate(-2deg); }
+    20%, 80% { transform: translate3d(4px, 0, 0) rotate(2deg); }
+    30%, 50%, 70% { transform: translate3d(-6px, 0, 0) rotate(-4deg); }
+    40%, 60% { transform: translate3d(6px, 0, 0) rotate(4deg); }
+  }
+
+  @keyframes hyper-shake-anim {
+    0% { transform: scale(1); }
+    
+    /* Tahap 1: Getar Pelan & Membesar Dikit */
+    10% { transform: scale(1.05) translate3d(-2px, 0, 0); }
+    20% { transform: scale(1.1) translate3d(2px, 0, 0); }
+    
+    /* Tahap 2: Getar Sedang */
+    30% { transform: scale(1.15) translate3d(-5px, 0, 0); }
+    40% { transform: scale(1.2) translate3d(5px, 0, 0); }
+    50% { transform: scale(1.25) translate3d(-8px, 0, 0); }
+    
+    /* Tahap 3: Getar Kencang & Besar */
+    60% { transform: scale(1.3) translate3d(8px, 0, 0); }
+    70% { transform: scale(1.35) translate3d(-12px, 0, 0); }
+    80% { transform: scale(1.4) translate3d(12px, 0, 0); }
+    90% { transform: scale(1.45) translate3d(-15px, 0, 0); }
+    
+    /* Tahap Akhir: Diem sebentar sebelum meledak */
+    100% { transform: scale(1.5); }
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+  }
+
+  /* --- LAYERS --- */
+  
+  /* Overlay Gelap (Background surat) */
+  .overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.6);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s;
+    z-index: 25; 
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+
+  /* Flash Putih (Efek Ledakan Cahaya) */
+  .flash-white {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: white;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 200; /* Paling atas */
+    transition: opacity 0.8s ease-out; /* Fade out pelan */
+  }
+  .flash-white.active {
+    opacity: 1;
+    transition: none; /* Muncul instan */
+  }
+
+  /* --- SURAT POP UP --- */
+  .letter-popup {
+    position: absolute;
+    width: 85%;
+    max-width: 350px;
+    background: #ffffff;
+    padding: 25px 20px;
+    border-radius: 15px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    text-align: center;
+    z-index: 30;
+    
+    opacity: 0;
+    transform: scale(0.5);
+    pointer-events: none;
+    transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  .letter-popup.show {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+  }
+
+  .letter-content p {
+    color: #881337;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    margin-bottom: 25px;
+  }
+
+  /* --- TOMBOL --- */
+  .buttons {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  button {
+    padding: 10px 20px;
+    font-size: 0.9rem;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    font-weight: 600;
+    font-family: 'Poppins', sans-serif;
+    transition: transform 0.2s, background 0.2s;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .yes-btn {
+    background: #e11d48;
+    color: white;
+    box-shadow: 0 5px 15px rgba(225, 29, 72, 0.3);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .no-btn {
+    background: #f3f4f6;
+    color: #374151;
+    position: relative;
+    z-index: 40;
+  }
+
+  /* FINAL SCREEN */
+  .celebration {
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    text-align: center;
+    padding: 20px;
+  }
+  
+  .celebration h2 {
+    font-family: 'Dancing Script';
+    font-size: 3rem;
+    color: #e11d48;
+  }
+</style>
+</head>
+<body>
+
+<div class="container" id="container">
+  
+  <h1 id="title">Yth. Cleevey Gerritya SE PY</h1>
+
+  <div class="envelope-closed" id="envelope" onclick="openLetter()">
+    <div class="heart-sticker">💌</div>
+  </div>
+
+  <div class="overlay" id="overlay"></div> <div class="flash-white" id="flash"></div> <div class="letter-popup" id="popup">
+    <div class="letter-content">
+      <h2 style="font-family:'Dancing Script'; color:#e11d48; font-size:2.2rem; margin-top:0;">Dear You,</h2>
+      <p>
+        maaf ya.. mungkin aku ga se sweet cowo" yang kamu liat dari tiktok. aku juga ga peka, ga inisiatif ato segala macem.. <br>
+        tapi aku nggak lupa kok.. we will be together every valentine kann? <br><br>
+        <strong>WILL U BE MY VALENTINEEEE?</strong> 💕
+      </p>
+    </div>
+    
+    <div class="buttons">
+      <button class="yes-btn" onclick="handleYes()">YESSSS 💖</button>
+      <button class="no-btn" id="noBtn">no..?</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="celebration" id="celebration">
+  <h2>YAYYYYYYYY! 🥰</h2>
+  <p>maafin aku bubbb taun kemaren juga gini.. yaa i tried my best to use all i can buat bikin ini kok hehe.. aku ga pandai bikin surat beneran soale bubbbbbbb. selain bikin surat ini.. aku jg bakal try my best buat buat kamu seneng bub.. mulai dari hal" kecil.. dari sikapku yg buat km ga nyaman, dari aku ga peka.. dari aku rpost" gajelas.. pastiii pelan" ku ubah kok bubi <br> ACIWWWWWWWWWWW YAAA, ILYSMMM BUBI KUUU ENJOY THE FLOWERSSS! btw kamu besok free kann? 🥺 ❤️</p>
+  <div style="font-size:4rem; margin-top:20px;">💓💓💓💓</div>
+</div>
+
+<script>
+  // --- EFEK CONFETTI ---
+  function fireNormalConfetti() {
+    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, zIndex: 50, colors: ['#e11d48', '#fb7185', '#ffd700', '#ffffff'] });
+  }
+
+  function fireBigExplosion() {
+    var colors = ['#e11d48', '#fb7185', '#ffd700', '#ffffff'];
+    // Kiri
+    confetti({ particleCount: 200, angle: 60, spread: 80, origin: { x: 0, y: 0.8 }, zIndex: 150, colors: colors });
+    // Kanan
+    confetti({ particleCount: 200, angle: 120, spread: 80, origin: { x: 1, y: 0.8 }, zIndex: 150, colors: colors });
+  }
+
+  // --- LOGIKA UTAMA ---
+  function openLetter() {
+    const envelope = document.getElementById('envelope');
+    const title = document.getElementById('title');
+    const popup = document.getElementById('popup');
+    const overlay = document.getElementById('overlay');
+
+    envelope.classList.add('shake');
+
+    setTimeout(() => {
+      envelope.style.display = 'none';
+      title.style.display = 'none';
+      overlay.classList.add('show'); // Gelapin background
+      popup.classList.add('show');
+      fireNormalConfetti();
+    }, 500); 
+  }
+
+  function handleYes() {
+    const yesBtn = document.querySelector('.yes-btn');
+    const flash = document.getElementById('flash');
+    
+    // 1. EFEK HYPER SHAKE (1.5 detik)
+    yesBtn.classList.add('hyper-shake');
+
+    // 2. Tunggu animasi shake selesai (1500ms)
+    setTimeout(() => {
+        // 3. FLASH BANG! (Layar Putih Instan)
+        flash.classList.add('active');
+        
+        // Sembunyikan container lama di balik layar putih
+        document.getElementById('container').style.display = 'none';
+        document.getElementById('celebration').style.display = 'flex';
+        
+        // 4. Fade Out Flash & Ledakan Confetti
+        setTimeout(() => {
+            flash.classList.remove('active'); // Flash perlahan hilang
+            fireBigExplosion(); // BOOM confetti!
+            
+            // Susulan confetti biar awet
+            setTimeout(fireBigExplosion, 400);
+            setTimeout(fireBigExplosion, 800);
+            
+        }, 100); // Delay dikit biar putihnya kerasa "hit"
+        
+    }, 1500); 
+  }
+
+  // --- TOMBOL NO ---
+  const noBtn = document.getElementById('noBtn');
+
+  function moveButton(e) {
+    e.preventDefault(); e.stopPropagation();
+    const maxWidth = window.innerWidth - 80;
+    const maxHeight = window.innerHeight - 80;
+    const randomX = Math.random() * maxWidth - (maxWidth / 2);
+    const randomY = Math.random() * maxHeight - (maxHeight / 2);
+    noBtn.style.position = 'fixed'; 
+    noBtn.style.left = '50%'; noBtn.style.top = '50%';
+    noBtn.style.transform = `translate(${randomX}px, ${randomY}px)`;
+  }
+
+  noBtn.addEventListener('mouseover', moveButton);
+  noBtn.addEventListener('click', moveButton);
+  noBtn.addEventListener('touchstart', moveButton);
+
+</script>
+
+</body>
+</html>
